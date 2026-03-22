@@ -1,0 +1,108 @@
+# ==============================================================
+# docker-compose.yml — Apache Airflow Didático
+# Sobe o ambiente completo do Airflow com um único comando:
+#   docker-compose up -d
+#
+# Serviços incluídos:
+#   - postgres    : banco de dados do Airflow (metastore)
+#   - airflow-init: inicializa o banco e cria o admin
+#   - webserver   : interface web (localhost:8080)
+#   - scheduler   : motor que executa as DAGs
+# ==============================================================
+
+version: '3.8'
+
+# --- Variáveis de ambiente comuns a todos os serviços Airflow ---
+x-airflow-common:
+  &airflow-common
+  image: apache/airflow:2.9.2
+  environment:
+    &airflow-common-env
+    # Executor: LocalExecutor roda tarefas em paralelo no mesmo processo
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # String de conexão com o banco de metadados
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    # Não carregar DAGs de exemplo do Airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    # Chave de criptografia para senhas (gere com: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+    AIRFLOW__CORE__FERNET_KEY: 'ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg='
+    # Exibir configurações na interface (útil para estudos)
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: 'true'
+  volumes:
+    # Montar a pasta de DAGs locais dentro do container
+    - ./dags:/opt/airflow/dags
+    # Montar os logs para visualizar localmente
+    - ./logs:/opt/airflow/logs
+    # Montar plugins customizados
+    - ./plugins:/opt/airflow/plugins
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+
+  # --- Banco de Dados ---
+  # O Airflow usa o PostgreSQL para armazenar metadados:
+  # DAG runs, task instances, conexões, variáveis, etc.
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: always
+
+  # --- Inicializador ---
+  # Roda apenas uma vez para:
+  # 1. Criar as tabelas no banco
+  # 2. Criar o usuário administrador padrão
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db init
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@airflow.com \
+          --password admin
+    environment:
+      <<: *airflow-common-env
+
+  # --- Webserver ---
+  # Interface gráfica do Airflow
+  # Acesse: http://localhost:8080
+  # Login: admin / admin
+  webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: always
+
+  # --- Scheduler ---
+  # Monitora as DAGs e dispara as tarefas no momento certo
+  scheduler:
+    <<: *airflow-common
+    command: scheduler
+    restart: always
+
+# --- Volumes persistentes ---
+volumes:
+  postgres_data:

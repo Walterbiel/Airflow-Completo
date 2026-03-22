@@ -1,0 +1,23 @@
+# ==============================================================
+# requirements.txt — Apache Airflow Didático
+# Dependências do projeto
+# ==============================================================
+
+# --- Airflow (versão estável com extras essenciais) ---
+# O Airflow possui "extras" que instalam integrações adicionais
+apache-airflow==2.9.2
+
+# --- Providers (conectores com sistemas externos) ---
+apache-airflow-providers-http          # Conexões HTTP/REST
+apache-airflow-providers-postgres      # Banco de dados PostgreSQL
+apache-airflow-providers-amazon        # AWS (S3, Redshift, etc.)
+apache-airflow-providers-google        # GCP (BigQuery, GCS, etc.)
+
+# --- Utilitários ---
+pandas==2.1.4          # Manipulação de dados em pipelines ETL
+requests==2.31.0       # Chamadas HTTP manuais
+python-dotenv==1.0.0   # Leitura de variáveis de ambiente do .env
+
+# --- Testes ---
+pytest==7.4.4          # Framework de testes
+pytest-airflow==0.0.4  # Utilitários para testar DAGs

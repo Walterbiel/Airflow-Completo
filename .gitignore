@@ -1,0 +1,49 @@
+# ==============================================================
+# .gitignore — Apache Airflow Didático
+# Arquivos e pastas ignorados pelo Git
+# ==============================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# --- Ambientes virtuais ---
+.venv/
+venv/
+env/
+.env
+!.env.example
+
+# --- Airflow ---
+airflow.db
+airflow.cfg
+airflow-webserver.pid
+logs/
+standalone_admin_password.txt
+airflow/logs/
+airflow/plugins/__pycache__/
+
+# --- IDEs ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Sistema ---
+.DS_Store
+Thumbs.db
+*.tmp
+
+# --- Docker ---
+docker-compose.override.yml
+
+# --- Notebooks ---
+.ipynb_checkpoints/
